@@ -26,6 +26,8 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     deadline: '2026-11-13T22:00:00.000Z',
     commitmentId: null,
     status: 'TODO',
+    quadrant: null,
+    delegatedTo: null,
     complexity: 4,
     estimatedMinutes: 180,
     splittable: true,
