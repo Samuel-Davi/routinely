@@ -6,11 +6,18 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { cn } from '@/lib/cn';
 
 // Destinations are named for what they contain, not generic umbrellas.
-export const DESTINATIONS: readonly { href: string; label: string; icon: IconName }[] = [
+// The phone tab bar holds at most five: Histórico lives in the sidebar and in Ajustes there.
+export const DESTINATIONS: readonly {
+  href: string;
+  label: string;
+  icon: IconName;
+  phone?: false;
+}[] = [
   { href: '/', label: 'Semana', icon: 'calendar' },
   { href: '/tarefas', label: 'Tarefas', icon: 'checklist' },
+  { href: '/foco', label: 'Foco', icon: 'focus' },
   { href: '/compromissos', label: 'Compromissos', icon: 'repeat' },
-  { href: '/historico', label: 'Histórico', icon: 'history' },
+  { href: '/historico', label: 'Histórico', icon: 'history', phone: false },
   { href: '/preferencias', label: 'Ajustes', icon: 'settings' },
 ];
 
@@ -51,7 +58,7 @@ export function TabBarLinks() {
   const pathname = usePathname();
   return (
     <ul className="mx-auto flex h-(--tabbar-height) max-w-lg items-stretch justify-around px-1">
-      {DESTINATIONS.map(({ href, label, icon }) => {
+      {DESTINATIONS.filter((item) => item.phone !== false).map(({ href, label, icon }) => {
         const current = isCurrent(pathname, href);
         return (
           <li key={href} className="flex-1">

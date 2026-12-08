@@ -18,6 +18,8 @@ Routinely builds a **weekly routine with AI** from your fixed commitments and yo
 - **See what each run changed**: after generating or replanning, a result card tells how many blocks were added or moved and which tasks did not fit, the changed blocks are highlighted on the grid, and **Undo** brings the previous version back.
 - **Weekly calendar** (week or day view, swipe between days on mobile) with **drag and drop** to move and resize blocks, validated against conflicts in real time. Commitments show as events in their colour; tasks as cards.
 - **Open tasks beside the week**, grouped by commitment, with the deadline and how much of the task this week holds ("Tudo agendado", "1h de 3h agendadas"). Picking one highlights its blocks.
+- **Eisenhower matrix**: dump everything you have to do as free text; the AI splits it into tasks placed in _do now_, _schedule_, _delegate_ or _cut_, and nothing is saved until you review it. Drag tasks between quadrants; delegated and cut tasks leave the routine (ADR-034).
+- **Focus timer**: pick a task from today and run 25/5 pomodoro cycles. The timer lives on the server, so it survives reloads and closed tabs; a weekly report shows real time against each task's estimate (ADR-035).
 - **Replan** only the future, preserving locked and completed blocks.
 - **Version history** with a change summary and restore.
 - **Accounts**: email and password, per-user data isolation, daily AI quotas, and an optional **portfolio mode** (closed signup plus a shared demo account that never calls the AI).

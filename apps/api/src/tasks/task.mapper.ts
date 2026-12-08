@@ -18,6 +18,8 @@ export function toTaskDto(row: TaskRow, minutes: TaskBlockMinutes = NO_BLOCKS): 
     deadline: row.deadline.toISOString(),
     commitmentId: row.commitmentId,
     status: row.status,
+    quadrant: row.quadrant,
+    delegatedTo: row.delegatedTo,
     complexity: row.complexity,
     estimatedMinutes: row.estimatedMinutes,
     splittable: row.splittable,

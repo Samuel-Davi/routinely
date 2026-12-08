@@ -15,6 +15,9 @@ import {
   useToast,
 } from '@/components/ui';
 import { useCommitments } from '@/features/commitments/api';
+import { DelegateSheet } from '@/features/matrix/delegate-sheet';
+import { DumpSheet } from '@/features/matrix/dump-sheet';
+import { MatrixBoard } from '@/features/matrix/matrix-board';
 import { useTimezone } from '@/features/preferences/api';
 import { errorMessage } from '@/lib/api-client';
 import { useAppDispatch, useAppSelector } from '@/lib/store/hooks';
@@ -23,7 +26,10 @@ import {
   panelOpened,
   selectPanel,
   selectTaskCommitmentFilter,
+  selectTasksView,
   taskCommitmentFilterSet,
+  tasksViewSet,
+  type TasksView,
 } from '@/lib/store/ui-slice';
 import { useDeleteTask, useReestimateTask, useTasks, useUpdateTask } from './api';
 import { TaskCard } from './task-card';
@@ -36,6 +42,7 @@ export function TasksScreen() {
   const panel = useAppSelector(selectPanel);
   const timezone = useTimezone();
   const commitmentFilter = useAppSelector(selectTaskCommitmentFilter);
+  const view = useAppSelector(selectTasksView);
   const { data: commitments = [] } = useCommitments();
   const { data, isPending, isError, error, refetch } = useTasks();
   const update = useUpdateTask();
@@ -48,6 +55,9 @@ export function TasksScreen() {
   const formOpen = panel?.type === 'task-form';
   const editing = formOpen ? data?.find((task) => task.id === panel.taskId) : undefined;
   const openForm = (taskId?: string) => dispatch(panelOpened({ type: 'task-form', taskId }));
+  const openDump = () => dispatch(panelOpened({ type: 'task-dump' }));
+  const delegating =
+    panel?.type === 'delegate' ? data?.find((task) => task.id === panel.taskId) : undefined;
 
   const { open, done } = useMemo(
     () => ({
@@ -108,12 +118,38 @@ export function TasksScreen() {
     <>
       <PageHeader
         title="Tarefas"
-        description="O que precisa ser feito, com prioridade e prazo. A IA estima o esforço."
-        actions={
-          <Button variant="primary" icon="plus" onClick={() => openForm()}>
-            Nova tarefa
-          </Button>
+        description={
+          view === 'matrix'
+            ? 'Separe o urgente do importante. Fazer agora e Agendar entram na rotina; Delegar e Cortar ficam de fora.'
+            : 'O que precisa ser feito, com prioridade e prazo. A IA estima o esforço.'
         }
+        actions={
+          view === 'matrix' ? (
+            <>
+              <Button icon="plus" onClick={() => openForm()}>
+                Nova tarefa
+              </Button>
+              <Button variant="primary" icon="sparkles" onClick={openDump}>
+                Despejar tarefas
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" icon="plus" onClick={() => openForm()}>
+              Nova tarefa
+            </Button>
+          )
+        }
+      />
+
+      <SegmentedControl<TasksView>
+        label="Visualização"
+        value={view}
+        onChange={(next) => dispatch(tasksViewSet(next))}
+        className="mb-6"
+        options={[
+          { value: 'list', label: 'Lista' },
+          { value: 'matrix', label: 'Matriz' },
+        ]}
       />
 
       {isPending ? (
@@ -126,6 +162,8 @@ export function TasksScreen() {
         </LoadingRegion>
       ) : isError ? (
         <ErrorState message={errorMessage(error)} onRetry={() => void refetch()} />
+      ) : view === 'matrix' ? (
+        <MatrixBoard tasks={open} timezone={timezone} />
       ) : data.length === 0 ? (
         <EmptyState
           icon="checklist"
@@ -215,6 +253,12 @@ export function TasksScreen() {
         timezone={timezone}
         task={editing}
       />
+      <DumpSheet
+        open={panel?.type === 'task-dump'}
+        onClose={() => dispatch(panelClosed())}
+        timezone={timezone}
+      />
+      <DelegateSheet task={delegating} onClose={() => dispatch(panelClosed())} />
       <ConfirmSheet
         open={deleting !== null}
         title="Excluir tarefa?"

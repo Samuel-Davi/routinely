@@ -3,6 +3,7 @@ import {
   estimationSourceSchema,
   estimationStatusSchema,
   prioritySchema,
+  quadrantSchema,
   taskStatusSchema,
 } from '../enums';
 import { gridMinutesSchema, idSchema, isoDateTimeSchema } from './common';
@@ -11,6 +12,8 @@ export const MAX_ESTIMATED_MINUTES = 40 * 60;
 
 export const complexitySchema = z.number().int().min(1).max(5);
 export const estimatedMinutesSchema = gridMinutesSchema(15, MAX_ESTIMATED_MINUTES);
+/** Who a delegated task was handed to (free text: a name, a team, a service). */
+export const delegatedToSchema = z.string().trim().max(80, 'Máximo de 80 caracteres');
 
 const taskFields = {
   title: z.string().trim().min(1, 'Informe um título').max(120, 'Máximo de 120 caracteres'),
@@ -18,6 +21,8 @@ const taskFields = {
   priority: prioritySchema,
   deadline: isoDateTimeSchema,
   commitmentId: idSchema.nullish(),
+  quadrant: quadrantSchema.nullish(),
+  delegatedTo: delegatedToSchema.nullish(),
 };
 
 export const createTaskSchema = z.object(taskFields);
@@ -40,6 +45,8 @@ export const updateTaskSchema = z
     commitmentId: idSchema.nullable(),
     status: taskStatusSchema,
     estimate: taskEstimateOverrideSchema,
+    quadrant: quadrantSchema.nullable(),
+    delegatedTo: delegatedToSchema.nullable(),
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, 'Nada para atualizar');
@@ -53,6 +60,12 @@ export const taskSchema = z.object({
   deadline: isoDateTimeSchema,
   commitmentId: idSchema.nullable(),
   status: taskStatusSchema,
+  /**
+   * `null` until the user (or the triage) places the task in the matrix. Defaults keep a web
+   * build working against an API that does not send these fields yet.
+   */
+  quadrant: quadrantSchema.nullable().default(null),
+  delegatedTo: z.string().nullable().default(null),
   complexity: complexitySchema.nullable(),
   estimatedMinutes: z.number().int().nullable(),
   splittable: z.boolean().nullable(),

@@ -23,6 +23,11 @@ export const queryKeys = {
   commitments: ['fixed-commitments'] as const,
   tasks: ['tasks'] as const,
   aiStatus: ['ai-status'] as const,
+  focus: {
+    all: ['focus'] as const,
+    active: ['focus', 'active'] as const,
+    report: (from: string, to: string) => ['focus', 'report', from, to] as const,
+  },
   auth: {
     me: ['auth', 'me'] as const,
     config: ['auth', 'config'] as const,

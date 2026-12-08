@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { CommonModule } from './common/common.module';
 import { DemoModule } from './demo/demo.module';
 import { APP_CONFIG, ConfigModule, type AppConfig } from './config/config.module';
+import { FocusModule } from './focus/focus.module';
 import { FixedCommitmentsModule } from './fixed-commitments/fixed-commitments.module';
 import { HealthModule } from './health/health.module';
 import { IntegrationsModule } from './integrations/integrations.module';
@@ -54,6 +55,7 @@ import { UsersModule } from './users/users.module';
     HealthModule,
     FixedCommitmentsModule,
     TasksModule,
+    FocusModule,
     PreferencesModule,
     RoutinesModule,
     DemoModule,

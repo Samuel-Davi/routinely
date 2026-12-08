@@ -23,6 +23,19 @@ enum TaskStatus {
   DONE
 }
 
+enum Quadrant {
+  DO
+  SCHEDULE
+  DELEGATE
+  ELIMINATE
+}
+
+enum FocusKind {
+  FOCUS
+  SHORT_BREAK
+  LONG_BREAK
+}
+
 enum EstimationStatus {
   PENDING
   DONE
@@ -81,19 +94,20 @@ model User {
   estimateCache    EstimateCache[]
   refreshTokens    RefreshToken[]
   aiUsage          AiUsage[]
+  focusSessions    FocusSession[]
   apiTokens        ApiToken[]
 }
 
 /// Rotating refresh tokens: only the SHA-256 hash is stored. A used token that shows up
 /// again means theft: the whole family (all tokens of that login) is revoked.
 model RefreshToken {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  familyId   String    @db.Uuid
-  tokenHash  String    @unique
-  expiresAt  DateTime  @db.Timestamptz(3)
-  revokedAt  DateTime? @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  familyId  String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -132,22 +146,22 @@ model AiUsage {
 }
 
 model FixedCommitment {
-  id         String             @id @default(uuid()) @db.Uuid
-  userId     String             @db.Uuid
-  title      String
+  id             String             @id @default(uuid()) @db.Uuid
+  userId         String             @db.Uuid
+  title          String
   // 0 = Sunday … 6 = Saturday. A one-off commitment keeps the weekday of its date here.
-  daysOfWeek Int[]
+  daysOfWeek     Int[]
   // One-off commitment: "YYYY-MM-DD" in the user's timezone. Null = repeats weekly.
-  date       String?
+  date           String?
   // "HH:mm" wall-clock time in the user's timezone
-  startTime  String
-  endTime    String
-  category   CommitmentCategory @default(OTHER)
-  color      String             @default("blue")
+  startTime      String
+  endTime        String
+  category       CommitmentCategory @default(OTHER)
+  color          String             @default("blue")
   // Reserve Preferences.travelMinutes after this commitment (last one of the day wins)
-  requiresTravel Boolean        @default(false)
-  createdAt  DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt  DateTime           @updatedAt @db.Timestamptz(3)
+  requiresTravel Boolean            @default(false)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @db.Timestamptz(3)
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   tasks Task[]
@@ -165,6 +179,9 @@ model Task {
   priority         Priority          @default(MEDIUM)
   deadline         DateTime          @db.Timestamptz(3)
   status           TaskStatus        @default(TODO)
+  // Eisenhower matrix (null = not placed yet). DELEGATE/ELIMINATE leave planning.
+  quadrant         Quadrant?
+  delegatedTo      String?
   // AI-generated (or manually overridden) fields
   complexity       Int?
   estimatedMinutes Int?
@@ -177,9 +194,10 @@ model Task {
   createdAt        DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime          @updatedAt @db.Timestamptz(3)
 
-  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  commitment FixedCommitment? @relation(fields: [commitmentId], references: [id], onDelete: SetNull)
-  blocks     RoutineBlock[]
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commitment    FixedCommitment? @relation(fields: [commitmentId], references: [id], onDelete: SetNull)
+  blocks        RoutineBlock[]
+  focusSessions FocusSession[]
 
   @@index([userId, status])
   @@index([commitmentId])
@@ -267,4 +285,23 @@ model EstimateCache {
 model AiGlobalUsage {
   day   String @id
   count Int    @default(0)
+}
+
+/// One pomodoro timer run (a focus cycle or a break). `endedAt` null = still running.
+model FocusSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  taskId         String?   @db.Uuid
+  kind           FocusKind
+  plannedMinutes Int
+  startedAt      DateTime  @db.Timestamptz(3)
+  endedAt        DateTime? @db.Timestamptz(3)
+  interrupted    Boolean   @default(false)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+
+  @@index([userId, startedAt])
+  @@index([taskId])
 }

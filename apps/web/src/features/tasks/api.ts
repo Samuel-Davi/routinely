@@ -26,7 +26,7 @@ export function useTasks() {
   });
 }
 
-function upsert(queryClient: QueryClient, task: Task) {
+export function upsert(queryClient: QueryClient, task: Task) {
   queryClient.setQueryData<Task[]>(queryKeys.tasks, (current) => {
     if (!current) return current;
     const exists = current.some((item) => item.id === task.id);
@@ -37,7 +37,7 @@ function upsert(queryClient: QueryClient, task: Task) {
   });
 }
 
-function invalidateRelated(queryClient: QueryClient) {
+export function invalidateRelated(queryClient: QueryClient) {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.tasks }),
     queryClient.invalidateQueries({ queryKey: queryKeys.routines.suggestion }),
@@ -55,20 +55,31 @@ export function useCreateTask() {
   });
 }
 
+/** Fields the UI can show before the server answers. */
+function optimisticPatch(input: UpdateTaskInput): Partial<Task> | null {
+  const patch: Partial<Task> = {};
+  if (input.status !== undefined) patch.status = input.status;
+  if (input.quadrant !== undefined) {
+    patch.quadrant = input.quadrant;
+    if (input.quadrant !== 'DELEGATE') patch.delegatedTo = null;
+  }
+  if (input.delegatedTo !== undefined) patch.delegatedTo = input.delegatedTo;
+  return Object.keys(patch).length > 0 ? patch : null;
+}
+
 export function useUpdateTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: UpdateTaskInput }) =>
       apiRequest(`/tasks/${id}`, { method: 'PATCH', body: input, schema: taskSchema }),
-    // Optimistic status toggle (the checkbox must answer instantly), with rollback.
+    // Optimistic status toggle and matrix move (both must answer instantly), with rollback.
     onMutate: async ({ id, input }) => {
-      if (input.status === undefined) return undefined;
+      const patch = optimisticPatch(input);
+      if (!patch) return undefined;
       await queryClient.cancelQueries({ queryKey: queryKeys.tasks });
       const previous = queryClient.getQueryData<Task[]>(queryKeys.tasks);
       queryClient.setQueryData<Task[]>(queryKeys.tasks, (current) =>
-        current?.map((task) =>
-          task.id === id ? { ...task, status: input.status ?? task.status } : task,
-        ),
+        current?.map((task) => (task.id === id ? { ...task, ...patch } : task)),
       );
       return { previous };
     },

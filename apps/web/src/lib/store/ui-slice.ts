@@ -8,7 +8,12 @@ export type Panel =
   | { type: 'commitment-form'; commitmentId?: string }
   | { type: 'block-details'; blockId: string }
   | { type: 'generate-routine'; mode?: 'replan' }
-  | { type: 'calendar-filters' };
+  | { type: 'calendar-filters' }
+  | { type: 'task-dump' }
+  | { type: 'delegate'; taskId: string };
+
+/** How the task screen shows open tasks. */
+export type TasksView = 'list' | 'matrix';
 
 export interface UiState {
   panel: Panel | null;
@@ -31,6 +36,11 @@ export interface UiState {
   tasksPanelOpen: boolean;
   /** Task picked in the side panel: its blocks are marked on the grid. */
   focusedTaskId: string | null;
+  tasksView: TasksView;
+  /** Text typed in the "dump" sheet, kept if the sheet is dismissed by accident. */
+  dumpDraft: string;
+  /** Task picked for the next focus cycle (null = focus without a task). */
+  focusTaskId: string | null;
 }
 
 const initialState: UiState = {
@@ -43,6 +53,9 @@ const initialState: UiState = {
   runHighlight: false,
   tasksPanelOpen: true,
   focusedTaskId: null,
+  tasksView: 'list',
+  dumpDraft: '',
+  focusTaskId: null,
 };
 
 const uiSlice = createSlice({
@@ -87,6 +100,15 @@ const uiSlice = createSlice({
     taskFocused(state, action: PayloadAction<string | null>) {
       state.focusedTaskId = state.focusedTaskId === action.payload ? null : action.payload;
     },
+    tasksViewSet(state, action: PayloadAction<TasksView>) {
+      state.tasksView = action.payload;
+    },
+    dumpDraftSaved(state, action: PayloadAction<string>) {
+      state.dumpDraft = action.payload;
+    },
+    focusTaskPicked(state, action: PayloadAction<string | null>) {
+      state.focusTaskId = action.payload;
+    },
     runDismissed(state) {
       state.lastRun = null;
       state.runHighlight = false;
@@ -95,6 +117,9 @@ const uiSlice = createSlice({
 });
 
 export const {
+  focusTaskPicked,
+  tasksViewSet,
+  dumpDraftSaved,
   panelOpened,
   panelClosed,
   taskDraftSaved,
@@ -123,3 +148,6 @@ export const selectLastRun = (state: WithUi) => state.ui.lastRun;
 export const selectRunHighlight = (state: WithUi) => state.ui.runHighlight;
 export const selectTasksPanelOpen = (state: WithUi) => state.ui.tasksPanelOpen;
 export const selectFocusedTaskId = (state: WithUi) => state.ui.focusedTaskId;
+export const selectTasksView = (state: WithUi) => state.ui.tasksView;
+export const selectDumpDraft = (state: WithUi) => state.ui.dumpDraft;
+export const selectFocusTaskId = (state: WithUi) => state.ui.focusTaskId;
