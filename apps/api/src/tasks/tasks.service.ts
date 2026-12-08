@@ -1,8 +1,18 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Task as TaskRow } from '@prisma/client';
-import type { CreateTaskInput, Task, TaskStatus, UpdateTaskInput } from '@routinely/shared';
+import {
+  isPlannable,
+  type CreateTaskInput,
+  type Quadrant,
+  type Task,
+  type TaskStatus,
+  type TriageResult,
+  type UpdateTaskInput,
+} from '@routinely/shared';
+import { TaskTriager } from '../ai/triage-tasks';
 import { AppError } from '../common/app-error';
 import { CurrentUser } from '../common/current-user';
+import { PreferencesService } from '../preferences/preferences.service';
 import { DemoLimitsService } from '../users/demo-limits.service';
 import { ESTIMATION_QUEUE, type EstimationQueue } from './estimation-queue';
 import { NO_BLOCKS, toTaskDto } from './task.mapper';
@@ -14,6 +24,8 @@ export class TasksService {
     private readonly repository: TasksRepository,
     private readonly currentUser: CurrentUser,
     private readonly demoLimits: DemoLimitsService,
+    private readonly preferences: PreferencesService,
+    private readonly triager: TaskTriager,
     @Inject(ESTIMATION_QUEUE) private readonly estimationQueue: EstimationQueue,
   ) {}
 
@@ -40,9 +52,29 @@ export class TasksService {
       description: input.description,
       priority: input.priority,
       deadline: new Date(input.deadline),
+      quadrant: input.quadrant ?? null,
+      delegatedTo: delegatedFor(input.quadrant ?? null, input.delegatedTo),
     });
     this.estimationQueue.enqueue(row.id);
     return toTaskDto(row);
+  }
+
+  /** Creates the tasks the user confirmed after a triage, in order. */
+  async createMany(inputs: CreateTaskInput[]): Promise<Task[]> {
+    const created: Task[] = [];
+    for (const input of inputs) created.push(await this.create(input));
+    return created;
+  }
+
+  /** Splits a free-text dump into proposed tasks placed in the matrix. Saves nothing. */
+  async triage(text: string): Promise<TriageResult> {
+    const prefs = await this.preferences.get();
+    return this.triager.triage({
+      userId: this.currentUser.id,
+      text,
+      timezone: prefs.timezone,
+      dayEnd: prefs.dayEnd,
+    });
   }
 
   async update(id: string, input: UpdateTaskInput): Promise<Task> {
@@ -73,6 +105,22 @@ export class TasksService {
     // Reopening a finished task puts it back in the planning pool.
     if (current.status === 'DONE' && input.status !== undefined && input.status !== 'DONE') {
       affectsPlan = true;
+    }
+
+    if (input.quadrant !== undefined || input.delegatedTo !== undefined) {
+      const quadrant = input.quadrant !== undefined ? input.quadrant : current.quadrant;
+      data.quadrant = quadrant;
+      data.delegatedTo = delegatedFor(
+        quadrant,
+        input.delegatedTo !== undefined ? input.delegatedTo : current.delegatedTo,
+      );
+      // Moving in or out of DELEGATE/ELIMINATE adds or removes the task from planning.
+      const status = input.status ?? current.status;
+      if (
+        isPlannable({ status, quadrant }) !== isPlannable({ status, quadrant: current.quadrant })
+      ) {
+        affectsPlan = true;
+      }
     }
 
     if (input.estimate) {
@@ -132,4 +180,10 @@ export class TasksService {
     if (!row) throw AppError.notFound('Tarefa');
     return row;
   }
+}
+
+/** Only a delegated task keeps who it was handed to. */
+function delegatedFor(quadrant: Quadrant | null, delegatedTo: string | null | undefined) {
+  if (quadrant !== 'DELEGATE') return null;
+  return delegatedTo?.trim() || null;
 }

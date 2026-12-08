@@ -1,4 +1,6 @@
 import type { Task as TaskRow } from '@prisma/client';
+import type { TaskTriager } from '../ai/triage-tasks';
+import type { PreferencesService } from '../preferences/preferences.service';
 import { AppError } from '../common/app-error';
 import type { CurrentUser } from '../common/current-user';
 import type { DemoLimitsService } from '../users/demo-limits.service';
@@ -19,6 +21,8 @@ function taskRow(overrides: Partial<TaskRow> = {}): TaskRow {
     priority: 'MEDIUM',
     deadline: new Date('2026-11-13T22:00:00.000Z'),
     status: 'TODO',
+    quadrant: null,
+    delegatedTo: null,
     complexity: 2,
     estimatedMinutes: 60,
     splittable: false,
@@ -51,13 +55,18 @@ function setup(existing: TaskRow | null = taskRow()) {
       .mockResolvedValue(new Map([['task-1', { completed: 30, scheduled: 90 }]])),
   };
   const queue: jest.Mocked<EstimationQueue> = { enqueue: jest.fn() };
+  const triager = { triage: jest.fn().mockResolvedValue({ source: 'AI', proposals: [] }) };
   const service = new TasksService(
     repository as unknown as TasksRepository,
     { id: USER_ID } as CurrentUser,
     { assertCanCreate: jest.fn().mockResolvedValue(undefined) } as unknown as DemoLimitsService,
+    {
+      get: jest.fn().mockResolvedValue({ timezone: 'America/Manaus', dayEnd: '22:00' }),
+    } as unknown as PreferencesService,
+    triager as unknown as TaskTriager,
     queue,
   );
-  return { service, repository, queue };
+  return { service, repository, queue, triager };
 }
 
 describe('TasksService', () => {
@@ -222,5 +231,79 @@ describe('TasksService', () => {
     const { service, repository } = setup();
     await service.remove('task-1');
     expect(repository.delete).toHaveBeenCalledWith('task-1');
+  });
+
+  describe('matrix', () => {
+    it('stores the quadrant on create and drops delegatedTo outside DELEGATE', async () => {
+      const { service, repository } = setup();
+      await service.create({
+        title: 'Lavar carro',
+        description: '',
+        priority: 'LOW',
+        deadline: '2026-11-20T12:00:00.000Z',
+        quadrant: 'SCHEDULE',
+        delegatedTo: 'João',
+      });
+      expect(repository.create).toHaveBeenCalledWith(
+        USER_ID,
+        expect.objectContaining({ quadrant: 'SCHEDULE', delegatedTo: null }),
+      );
+    });
+
+    it('marks the plan as changed when a task leaves planning', async () => {
+      const { service, repository } = setup();
+      await service.update('task-1', { quadrant: 'DELEGATE', delegatedTo: ' Ana ' });
+      expect(repository.update).toHaveBeenCalledWith(
+        'task-1',
+        expect.objectContaining({
+          quadrant: 'DELEGATE',
+          delegatedTo: 'Ana',
+          planChangedAt: expect.any(Date),
+        }),
+      );
+    });
+
+    it('does not touch the plan when moving between planned quadrants', async () => {
+      const { service, repository } = setup(taskRow({ quadrant: 'DO' }));
+      await service.update('task-1', { quadrant: 'SCHEDULE' });
+      const data = repository.update.mock.calls[0][1];
+      expect(data).toMatchObject({ quadrant: 'SCHEDULE', delegatedTo: null });
+      expect(data.planChangedAt).toBeUndefined();
+    });
+
+    it('keeps the quadrant when only delegatedTo changes', async () => {
+      const { service, repository } = setup(taskRow({ quadrant: 'DELEGATE', delegatedTo: 'Ana' }));
+      await service.update('task-1', { delegatedTo: 'Bia' });
+      expect(repository.update).toHaveBeenCalledWith(
+        'task-1',
+        expect.objectContaining({ quadrant: 'DELEGATE', delegatedTo: 'Bia' }),
+      );
+    });
+
+    it('creates confirmed tasks in order and queues each estimate', async () => {
+      const { service, repository, queue } = setup();
+      const base = {
+        description: '',
+        priority: 'MEDIUM' as const,
+        deadline: '2026-11-20T12:00:00.000Z',
+      };
+      await service.createMany([
+        { ...base, title: 'A', quadrant: 'DO' },
+        { ...base, title: 'B', quadrant: 'ELIMINATE' },
+      ]);
+      expect(repository.create.mock.calls.map((call) => call[1].title)).toEqual(['A', 'B']);
+      expect(queue.enqueue).toHaveBeenCalledTimes(2);
+    });
+
+    it("triages with the user's timezone and end of day", async () => {
+      const { service, triager } = setup();
+      await service.triage('pagar boleto');
+      expect(triager.triage).toHaveBeenCalledWith({
+        userId: USER_ID,
+        text: 'pagar boleto',
+        timezone: 'America/Manaus',
+        dayEnd: '22:00',
+      });
+    });
   });
 });

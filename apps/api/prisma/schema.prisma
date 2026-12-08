@@ -23,6 +23,13 @@ enum TaskStatus {
   DONE
 }
 
+enum Quadrant {
+  DO
+  SCHEDULE
+  DELEGATE
+  ELIMINATE
+}
+
 enum EstimationStatus {
   PENDING
   DONE
@@ -165,6 +172,9 @@ model Task {
   priority         Priority          @default(MEDIUM)
   deadline         DateTime          @db.Timestamptz(3)
   status           TaskStatus        @default(TODO)
+  // Eisenhower matrix (null = not placed yet). DELEGATE/ELIMINATE leave planning.
+  quadrant         Quadrant?
+  delegatedTo      String?
   // AI-generated (or manually overridden) fields
   complexity       Int?
   estimatedMinutes Int?

@@ -9,6 +9,7 @@ import { RoutineProposer } from './generate-routine';
 import { LLM_TIMING, LlmClient, defaultTiming } from './llm-client';
 import { LLM_PROVIDER } from './llm-provider';
 import { createLlmProvider } from './providers/create-provider';
+import { TaskTriager } from './triage-tasks';
 
 @Global()
 @Module({
@@ -27,6 +28,7 @@ import { createLlmProvider } from './providers/create-provider';
     LlmClient,
     TaskEstimator,
     RoutineProposer,
+    TaskTriager,
     AiThrottlerGuard,
     AiQuotaService,
   ],
@@ -34,6 +36,7 @@ import { createLlmProvider } from './providers/create-provider';
     LlmClient,
     TaskEstimator,
     RoutineProposer,
+    TaskTriager,
     AiThrottlerGuard,
     AiQuotaService,
     ThrottlerModule,

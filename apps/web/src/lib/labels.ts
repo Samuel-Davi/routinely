@@ -4,6 +4,7 @@ import type {
   EstimationSource,
   PlacementViolation,
   Priority,
+  Quadrant,
   ReplanReason,
   RoutineSource,
   RoutineTrigger,
@@ -24,6 +25,27 @@ export const PRIORITY_TONE: Record<Priority, Tone> = {
   MEDIUM: 'blue',
   HIGH: 'orange',
   URGENT: 'red',
+};
+
+export const QUADRANT_LABEL: Record<Quadrant, string> = {
+  DO: 'Fazer agora',
+  SCHEDULE: 'Agendar',
+  DELEGATE: 'Delegar',
+  ELIMINATE: 'Cortar',
+};
+
+export const QUADRANT_HINT: Record<Quadrant, string> = {
+  DO: 'Urgente e importante',
+  SCHEDULE: 'Importante, sem pressa',
+  DELEGATE: 'Urgente, pouco importante',
+  ELIMINATE: 'Nem urgente nem importante',
+};
+
+export const QUADRANT_TONE: Record<Quadrant, Tone> = {
+  DO: 'red',
+  SCHEDULE: 'blue',
+  DELEGATE: 'orange',
+  ELIMINATE: 'gray',
 };
 
 export const STATUS_LABEL: Record<TaskStatus, string> = {

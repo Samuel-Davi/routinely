@@ -89,3 +89,11 @@ export const PRIORITY_WEIGHT: Record<Priority, number> = {
   HIGH: 2,
   URGENT: 3,
 };
+
+/**
+ * Eisenhower matrix quadrant. `DO` = urgent and important, `SCHEDULE` = important,
+ * `DELEGATE` = urgent only, `ELIMINATE` = neither. Delegated and eliminated tasks leave planning.
+ */
+export const QUADRANTS = ['DO', 'SCHEDULE', 'DELEGATE', 'ELIMINATE'] as const;
+export const quadrantSchema = z.enum(QUADRANTS);
+export type Quadrant = z.infer<typeof quadrantSchema>;

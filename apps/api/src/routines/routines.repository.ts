@@ -183,6 +183,8 @@ export class RoutinesRepository {
       where: {
         userId,
         status: { not: 'DONE' },
+        // Delegated or eliminated tasks never enter the routine (null = not in the matrix yet).
+        OR: [{ quadrant: null }, { quadrant: { notIn: ['DELEGATE', 'ELIMINATE'] } }],
         estimationStatus: 'DONE',
         createdAt: { gt: since },
         blocks: { none: { routineId } },
