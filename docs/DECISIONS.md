@@ -239,6 +239,15 @@ O app pode ficar público sem expor a chave do Gemini nem a cota gratuita.
 - **UI:** a matriz é uma visão da tela Tarefas ("Lista | Matriz"), não um destino novo: a barra de abas do celular já tem cinco itens. Arrastar entre quadrantes com `@dnd-kit` (atualização otimista); pelo teclado e no leitor de tela, o menu de cada cartão move a tarefa.
 - **Compatibilidade:** `quadrant` e `delegatedTo` têm `default(null)` no `taskSchema`, para um front novo funcionar contra uma API que ainda não manda esses campos.
 
+## ADR-035 — Foco (pomodoro) com relógio no servidor
+
+- **Contexto:** escolher uma tarefa do dia, trabalhar em ciclos de 25/5 e ver para onde foi o tempo. O relógio precisa sobreviver a recarregar a página, a aba em segundo plano e a troca de aparelho.
+- **Decisão:** `FocusSession` (`kind` `FOCUS`/`SHORT_BREAK`/`LONG_BREAK`, `taskId` opcional com `SetNull`, `plannedMinutes`, `startedAt`, `endedAt`, `interrupted`; migration aditiva). A fonte da verdade é `startedAt + plannedMinutes` no servidor, nunca um contador de `setInterval`: a tela só calcula o tempo restante. Só existe um ciclo rodando por usuário: começar outro encerra o anterior como interrompido. `GET /focus/active` fecha sozinho um ciclo vencido como concluído no fim planejado, então nada fica "rodando" para sempre se a aba fechar. Parar depois do tempo conta como concluído.
+- **Regras do pomodoro:** 25 min de foco, 5 de pausa curta e 15 de pausa longa a cada 4 ciclos do dia (`nextFocusKind`, shared). Pausas não têm tarefa. Fim do ciclo: som curto (WebAudio), notificação do navegador se a aba estiver escondida, e o título da aba mostra a contagem.
+- **Relatório:** `GET /focus/report?from&to` (datas locais, até 31 dias) devolve minutos, ciclos e interrupções por dia e por tarefa, com a estimativa da tarefa ao lado do tempo real (`buildFocusReport`, função pura).
+- **UI:** Foco virou destino próprio (`/foco`). Para manter cinco itens na barra de abas do celular, Histórico saiu dela: continua na barra lateral e ganhou um atalho em Ajustes.
+- **Fora de escopo:** usar os minutos reais para ajustar as estimativas da IA (fase 5 do plano) e duração configurável dos ciclos.
+
 # Pendências e riscos conhecidos
 
 - **Modelo de retry do Gemini:** `gemini-3.6-flash` existe para a chave atual (verificado por `models.list`), mas sua cota é de 20 requisições/dia e o modelo não foi comparado (ADR-021).
