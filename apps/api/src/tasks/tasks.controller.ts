@@ -14,6 +14,12 @@ import { ApiNoContentResponse, ApiOperation, ApiQuery, ApiTags } from '@nestjs/s
 import {
   TASK_STATUSES,
   createTaskSchema,
+  createTasksBulkSchema,
+  triageInputSchema,
+  triageResultSchema,
+  type CreateTasksBulkInput,
+  type TriageInput,
+  type TriageResult,
   taskSchema,
   taskStatusSchema,
   updateTaskSchema,
@@ -62,6 +68,29 @@ export class TasksController {
   @ApiZodResponse(taskSchema, 201)
   create(@Body(new ZodValidationPipe(createTaskSchema)) body: CreateTaskInput): Promise<Task> {
     return this.service.create(body);
+  }
+
+  @Post('triage')
+  @UseGuards(AiThrottlerGuard)
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Separa um texto livre em tarefas na matriz de Eisenhower (só propõe, não salva)',
+  })
+  @ApiZodBody(triageInputSchema)
+  @ApiZodResponse(triageResultSchema)
+  triage(@Body(new ZodValidationPipe(triageInputSchema)) body: TriageInput): Promise<TriageResult> {
+    return this.service.triage(body.text);
+  }
+
+  @Post('bulk')
+  @UseGuards(AiThrottlerGuard)
+  @ApiOperation({ summary: 'Cria várias tarefas de uma vez (as confirmadas depois da triagem)' })
+  @ApiZodBody(createTasksBulkSchema)
+  @ApiZodResponse(z.array(taskSchema), 201)
+  createMany(
+    @Body(new ZodValidationPipe(createTasksBulkSchema)) body: CreateTasksBulkInput,
+  ): Promise<Task[]> {
+    return this.service.createMany(body.tasks);
   }
 
   @Patch(':id')

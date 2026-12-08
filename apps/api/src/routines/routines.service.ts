@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   checkPlacement,
+  isPlannable,
   utcToZonedParts,
   type GenerateRoutineInput,
   type MoveBlockInput,
@@ -204,7 +205,7 @@ export class RoutinesService implements OnApplicationBootstrap {
   async generateNow(userId: string): Promise<void> {
     const prefs = await this.preferences.getFor(userId);
     const today = utcToZonedParts(this.clock.now(), prefs.timezone).date;
-    const tasks = (await this.tasks.findAll(userId)).filter((task) => task.status !== 'DONE');
+    const tasks = (await this.tasks.findAll(userId)).filter(isPlannable);
     const range = resolveRange(today, {
       untilLastDeadline: true,
       deadlines: tasks.map((task) => task.deadline),
@@ -244,7 +245,7 @@ export class RoutinesService implements OnApplicationBootstrap {
         this.repository.findActive(userId),
       ]);
       const now = this.clock.now().getTime();
-      const openTasks = allTasks.filter((task) => task.status !== 'DONE');
+      const openTasks = allTasks.filter(isPlannable);
       const estimated = openTasks.filter((task) => task.estimationStatus === 'DONE');
       const titles = new Map(allTasks.map((task) => [task.id, task.title]));
       const commitmentTitles = new Map(commitments.map((item) => [item.id, item.title]));
@@ -543,7 +544,7 @@ export class RoutinesService implements OnApplicationBootstrap {
 
   private async openTasks() {
     const tasks = await this.tasks.findAll(this.currentUser.id);
-    return tasks.filter((task) => task.status !== 'DONE');
+    return tasks.filter(isPlannable);
   }
 }
 

@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { TaskBlockMinutes } from './task.mapper';
 
 export type TaskCreateData = Pick<TaskRow, 'title' | 'description' | 'priority' | 'deadline'> &
-  Partial<Pick<TaskRow, 'commitmentId'>>;
+  Partial<Pick<TaskRow, 'commitmentId' | 'quadrant' | 'delegatedTo'>>;
 export type TaskUpdateData = Prisma.TaskUncheckedUpdateInput;
 
 @Injectable()
