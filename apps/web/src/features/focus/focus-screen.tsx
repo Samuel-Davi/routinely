@@ -233,7 +233,7 @@ function TimerCard({ session, now, todayTasks, cyclesToday }: TimerCardProps) {
             {suggestion === 'FOCUS'
               ? picked
                 ? `Próximo ciclo: ${picked.title}`
-                : 'Escolha uma tarefa ao lado, ou comece sem tarefa.'
+                : 'Escolha uma tarefa em "No que focar", ou comece sem tarefa.'
               : 'Uma pausa curta ajuda a manter o ritmo.'}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
