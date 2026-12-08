@@ -10,3 +10,4 @@ export * from './schemas/ai';
 export * from './schemas/auth';
 export * from './schemas/integrations';
 export * from './schemas/matrix';
+export * from './schemas/focus';
