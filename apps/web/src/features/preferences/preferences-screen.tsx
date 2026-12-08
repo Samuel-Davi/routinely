@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { preferencesSchema, type Preferences } from '@routinely/shared';
 import { useEffect } from 'react';
@@ -9,6 +10,7 @@ import { PageHeader } from '@/components/shell/app-shell';
 import {
   Button,
   ErrorState,
+  Icon,
   Input,
   LoadingRegion,
   Select,
@@ -85,6 +87,15 @@ export function PreferencesScreen() {
   return (
     <>
       <PageHeader title="Ajustes" description="Como a sua rotina deve ser montada." />
+      {/* On phones Histórico is not in the tab bar; this is its way in. */}
+      <Link
+        href="/historico"
+        className="pressable mb-4 flex h-14 max-w-2xl items-center gap-3 rounded-card bg-surface px-5 shadow-card md:hidden"
+      >
+        <Icon name="history" size={20} className="text-label-secondary" />
+        <span className="flex-1 text-body font-medium">Histórico de versões</span>
+        <Icon name="chevron-right" size={18} className="text-label-tertiary" />
+      </Link>
       {isPending ? (
         <LoadingRegion label="Carregando preferências">
           <div className="flex max-w-2xl flex-col gap-4">

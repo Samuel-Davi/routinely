@@ -39,6 +39,8 @@ export interface UiState {
   tasksView: TasksView;
   /** Text typed in the "dump" sheet, kept if the sheet is dismissed by accident. */
   dumpDraft: string;
+  /** Task picked for the next focus cycle (null = focus without a task). */
+  focusTaskId: string | null;
 }
 
 const initialState: UiState = {
@@ -53,6 +55,7 @@ const initialState: UiState = {
   focusedTaskId: null,
   tasksView: 'list',
   dumpDraft: '',
+  focusTaskId: null,
 };
 
 const uiSlice = createSlice({
@@ -103,6 +106,9 @@ const uiSlice = createSlice({
     dumpDraftSaved(state, action: PayloadAction<string>) {
       state.dumpDraft = action.payload;
     },
+    focusTaskPicked(state, action: PayloadAction<string | null>) {
+      state.focusTaskId = action.payload;
+    },
     runDismissed(state) {
       state.lastRun = null;
       state.runHighlight = false;
@@ -111,6 +117,7 @@ const uiSlice = createSlice({
 });
 
 export const {
+  focusTaskPicked,
   tasksViewSet,
   dumpDraftSaved,
   panelOpened,
@@ -143,3 +150,4 @@ export const selectTasksPanelOpen = (state: WithUi) => state.ui.tasksPanelOpen;
 export const selectFocusedTaskId = (state: WithUi) => state.ui.focusedTaskId;
 export const selectTasksView = (state: WithUi) => state.ui.tasksView;
 export const selectDumpDraft = (state: WithUi) => state.ui.dumpDraft;
+export const selectFocusTaskId = (state: WithUi) => state.ui.focusTaskId;
